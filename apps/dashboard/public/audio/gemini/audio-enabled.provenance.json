@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "path": "audio-enabled.wav",
+  "purpose": "fire-dashboard「音声を有効にする」ボタン用確認音声",
+  "expected_text": "音声が有効です。",
+  "language": "ja-JP",
+  "model": "gemini-2.5-pro-preview-tts",
+  "voice": "Erinome",
+  "prompt": "自然で落ち着いた、聞き取りやすい日本語の案内音声として、余計な間や説明を入れずに次のセリフだけを読み上げてください：音声が有効です。",
+  "generated_date": "2026-11-30",
+  "generated_at": "2026-11-30T15:36:52+09:00",
+  "processing": "Native 24 kHz 16-bit mono PCM returned by Gemini TTS, losslessly trimmed at zero crossings (kept original sample range 4535..37096 of 40583, i.e., 189.0ms..1545.7ms) to shorten leading and trailing silence. No resampling, gain changes, fades, or lossy encoding.",
+  "sha256": "a5f1abc2a41e809a91bebac221bc8ed1283c2bfff4d5c11caac3a30f8b186e52",
+  "byte_size": 65166,
+  "sample_rate_hz": 24000,
+  "channels": 1,
+  "bits_per_sample": 16,
+  "duration_seconds": 1.356708,
+  "leading_silence_ms": 58.8,
+  "trailing_silence_ms": 97.1,
+  "peak_dbfs": -6.5,
+  "rms_dbfs": -21.3,
+  "reference_assets": [
+    "12h/hour-12.wav",
+    "24h/hour-00.wav",
+    "24h/hour-10.wav"
+  ],
+  "terms": {
+    "notice": "NOTICE.txt",
+    "urls": [
+      "https://ai.google.dev/gemini-api/terms",
+      "https://developers.google.com/terms"
+    ]
+  }
+}

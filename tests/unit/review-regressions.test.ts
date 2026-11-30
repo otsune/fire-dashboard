@@ -113,7 +113,7 @@ it.each(["disable", "stop", "hidden", "settings", "expired"])(
       }
       resolve(true);
       await pending;
-      expect(played).toEqual(["/audio/0.mp3"]);
+      expect(played).toEqual(["/audio/gemini/audio-enabled.wav"]);
       if (scenario === "disable") expect(c.state().message).toBe("音声無効");
     } finally {
       await c.stop();
@@ -149,7 +149,7 @@ it("rechecks the expiry after waiting for playback arbitration", async () => {
       reason: "boundary",
       expiresAt: 10000,
     });
-    expect(played).toEqual(["/audio/0.mp3"]);
+    expect(played).toEqual(["/audio/gemini/audio-enabled.wav"]);
   } finally {
     await c.stop();
     c.dispose();
@@ -169,7 +169,7 @@ it("a wall-clock jump cannot steal a live owner lease", async () => {
     manifest,
     {
       play: async (url, _v, signal) => {
-        if (url === "/audio/0.mp3") return;
+        if (url === "/audio/gemini/audio-enabled.wav") return;
         active++;
         max = Math.max(max, active);
         started();

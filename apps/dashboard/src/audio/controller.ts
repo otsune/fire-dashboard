@@ -109,10 +109,11 @@ export function createAudioController(
       : unavailableMessage();
   }
   function run(
-    hour: number,
+    target: number | "enabled",
     kind: "hourly" | "preview",
     permit: () => boolean = () => true,
   ): Promise<boolean> {
+    const hour = target === "enabled" ? 0 : target;
     if (kind === "preview" && active === "hourly")
       return Promise.resolve(false);
     const ticket = ++generation;
@@ -173,9 +174,11 @@ export function createAudioController(
           }
           if (s.audioMode === "voice" || s.audioMode === "both")
             await play(
-              (s.hour12 ? manifest.hours : manifest.hours24!)[
-                String(hour).padStart(2, "0")
-              ].url,
+              target === "enabled"
+                ? "/audio/gemini/audio-enabled.wav"
+                : (s.hour12 ? manifest.hours : manifest.hours24!)[
+                    String(hour).padStart(2, "0")
+                  ].url,
               s.volume,
               controller.signal,
             );
@@ -200,7 +203,7 @@ export function createAudioController(
       return false;
     }
     try {
-      enabled = await run(0, "preview");
+      enabled = await run("enabled", "preview");
       message = enabled ? "音声有効" : message;
       return enabled;
     } catch {

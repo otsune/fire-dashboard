@@ -80,10 +80,14 @@ it.each([true, false])(
     );
     try {
       expect(await c.enable()).toBe(true);
+      await c.preview(0);
       await c.preview(12);
       await c.preview(23);
       const clips = hour12 ? manifest.hours : manifest.hours24;
       expect(seen).toEqual([
+        manifest.chime.url,
+        300,
+        "/audio/gemini/audio-enabled.wav",
         manifest.chime.url,
         300,
         clips["00"].url,
@@ -111,7 +115,7 @@ it("switches future playback to the selected format without playing on the setti
     await c.enable();
     settings = { ...settings, hour12: false };
     await c.settingsChanged();
-    expect(seen).toEqual([manifest.hours["00"].url]);
+    expect(seen).toEqual(["/audio/gemini/audio-enabled.wav"]);
     expect(c.state().enabled).toBe(true);
     await c.preview(12);
     expect(seen.at(-1)).toBe(manifest.hours24["12"].url);
@@ -201,7 +205,7 @@ it.each(["chime", "voice"])(
       await pending;
       expect(seen).toEqual([
         manifest.chime.url,
-        manifest.hours["00"].url,
+        "/audio/gemini/audio-enabled.wav",
         manifest.chime.url,
         ...(phase === "voice" ? [manifest.hours["23"].url] : []),
       ]);

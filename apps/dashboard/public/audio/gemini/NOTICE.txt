@@ -5,6 +5,13 @@ Gemini TTS recordings provided by the user from Windows on 2026-10-04.
 They are included with the user's approval for public repository publication.
 The exact model and voice were not independently verified.
 
+audio-enabled.wav is the separate Japanese enable confirmation, requested as
+"音声が有効です。" and generated on 2026-11-30 with
+gemini-2.5-pro-preview-tts using the Erinome voice. It is included for the
+user-requested enable-button playback. audio-enabled.provenance.json records
+the generation prompt, native PCM format, lossless silence trimming and hash.
+The following source-and-terms notice also applies to this confirmation.
+
 Splitting preserves the native PCM segments, including boundary silence,
 without resampling, gain changes, fades, or lossy encoding.
 provenance.json records expected scripts, file hashes, formats and durations.

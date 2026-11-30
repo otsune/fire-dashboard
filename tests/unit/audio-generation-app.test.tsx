@@ -322,7 +322,9 @@ it("does not announce a crossed hour when settings reset the baseline", async ()
   await edit(changes[1][1]);
   await tick(5000);
   await tick();
-  expect(assets.map((asset) => asset.requested)).toEqual(["/audio/hour-0.mp3"]);
+  expect(assets.map((asset) => asset.requested)).toEqual([
+    "/audio/gemini/audio-enabled.wav",
+  ]);
   expect(await claimCount()).toBe(before);
 });
 it("still announces a normally observed hour after a settings baseline reset", async () => {

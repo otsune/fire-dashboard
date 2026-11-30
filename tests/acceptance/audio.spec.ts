@@ -253,7 +253,10 @@ test.describe("synthetic audio arbitration", () => {
         page.getByRole("button", { name: "音声を無効にする" }),
       ).toBeEnabled();
     }
-    expect(playback.urls).toEqual(["/audio/0.mp3", "/audio/0.mp3"]);
+    expect(playback.urls).toEqual([
+      "/audio/gemini/audio-enabled.wav",
+      "/audio/gemini/audio-enabled.wav",
+    ]);
     expect(await claimKeys(pages[0])).toEqual([]);
     await pages[0].clock.runFor(6500);
     await expect
@@ -282,7 +285,7 @@ test.describe("synthetic audio arbitration", () => {
     // A fresh tap is allowed, but the persisted hourly attempt never replays.
     await enableAudio(pages[0]);
     await pages[0].clock.runFor(1000);
-    expect(await played(pages[0])).toEqual(["/audio/0.mp3"]);
+    expect(await played(pages[0])).toEqual(["/audio/gemini/audio-enabled.wav"]);
     expect(playback.urls.filter((url) => url === "/audio/10.mp3")).toHaveLength(
       1,
     );
@@ -318,7 +321,7 @@ test.describe("synthetic audio arbitration", () => {
       pages[1].getByRole("button", { name: "音声を無効にする" }),
     ).toHaveCount(0);
     expect(await played(pages[1])).toEqual([]);
-    expect(playback.urls).toEqual(["/audio/0.mp3"]);
+    expect(playback.urls).toEqual(["/audio/gemini/audio-enabled.wav"]);
     expect(playback.maximum).toBe(1);
     await finishAudio(pages[0]);
     await expect(pages[0].getByText("音声有効", { exact: true })).toBeVisible();
@@ -331,16 +334,19 @@ test.describe("synthetic audio arbitration", () => {
       pages[1].getByRole("button", { name: "音声を無効にする" }),
     ).toHaveCount(0);
     expect(await played(pages[1])).toEqual([]);
-    expect(playback.urls).toEqual(["/audio/0.mp3"]);
+    expect(playback.urls).toEqual(["/audio/gemini/audio-enabled.wav"]);
     await enableAudio(pages[1]);
-    expect(playback.urls).toEqual(["/audio/0.mp3", "/audio/0.mp3"]);
+    expect(playback.urls).toEqual([
+      "/audio/gemini/audio-enabled.wav",
+      "/audio/gemini/audio-enabled.wav",
+    ]);
     expect(playback.maximum).toBe(1);
     expect(playback.active.size).toBe(0);
     expect(await claimKeys(pages[0])).toEqual([]);
   });
 });
 
-test("bundled original chime decodes and plays only after an explicit tap", async ({
+test("bundled confirmation and chime decode and play only after explicit taps", async ({
   page,
 }) => {
   await page.goto("/");
@@ -355,13 +361,32 @@ test("bundled original chime decodes and plays only after an explicit tap", asyn
     const context = new AudioContext();
     try {
       const audio = await context.decodeAudioData(await response.arrayBuffer());
-      return { duration: audio.duration, channels: audio.numberOfChannels };
+      const confirmationResponse = await fetch(
+        "/audio/gemini/audio-enabled.wav",
+      );
+      if (!confirmationResponse.ok) throw Error("confirmation audio missing");
+      const confirmation = await context.decodeAudioData(
+        await confirmationResponse.arrayBuffer(),
+      );
+      return {
+        duration: audio.duration,
+        channels: audio.numberOfChannels,
+        confirmationDuration: confirmation.duration,
+        confirmationChannels: confirmation.numberOfChannels,
+      };
     } finally {
       await context.close();
     }
   });
   expect(decoded.duration).toBeCloseTo(3.2, 2);
   expect(decoded.channels).toBe(1);
+  expect(decoded.confirmationDuration).toBeGreaterThan(0);
+  expect(decoded.confirmationChannels).toBe(1);
+  await page.getByRole("button", { name: "音声を有効にする" }).click();
+  await expect(page.getByText("音声有効", { exact: true })).toBeVisible({
+    timeout: 10000,
+  });
+  await page.getByRole("button", { name: "音声を無効にする" }).click();
   await page.getByRole("button", { name: "設定", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "時計・音声", exact: true }),

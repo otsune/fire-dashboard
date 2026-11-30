@@ -79,7 +79,7 @@ it("bundles both complete Gemini sets with preserved PCM and recorded provenance
 });
 
 it.each([true, false])(
-  "keeps bundled speech disabled before a tap when hour12=%s",
+  "plays confirmation on enable and keeps midnight speech when hour12=%s",
   async (hour12) => {
     const manifest = parseManifest(
       JSON.parse(
@@ -100,7 +100,10 @@ it.each([true, false])(
       expect(controller.state()).toMatchObject({ ready: true, enabled: false });
       expect(played).toEqual([]);
       expect(await controller.enable()).toBe(true);
+      expect(played).toEqual(["/audio/gemini/audio-enabled.wav"]);
+      await controller.preview(0);
       expect(played).toEqual([
+        "/audio/gemini/audio-enabled.wav",
         `/audio/gemini/${hour12 ? "12h" : "24h"}/hour-00.wav`,
       ]);
     } finally {

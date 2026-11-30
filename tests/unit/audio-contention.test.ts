@@ -76,7 +76,7 @@ it.each([true, false])(
         ready: true,
         message: "別の画面で音声を再生中",
       });
-      expect(played).toEqual(["/audio/0.mp3"]);
+      expect(played).toEqual(["/audio/gemini/audio-enabled.wav"]);
       expect(maximum).toBe(1);
       finish();
       expect(await first).toBe(true);
@@ -87,7 +87,11 @@ it.each([true, false])(
       const key = `held-enable-hour-${webLocks}`;
       const decision = { key, hour: 10, reason: "boundary" };
       await Promise.all([a.announce(decision), b.announce(decision)]);
-      expect(played).toEqual(["/audio/0.mp3", "/audio/0.mp3", "/audio/10.mp3"]);
+      expect(played).toEqual([
+        "/audio/gemini/audio-enabled.wav",
+        "/audio/gemini/audio-enabled.wav",
+        "/audio/10.mp3",
+      ]);
       expect(await claimHour(key)).toBe(false);
       expect(maximum).toBe(1);
       expect(active).toBe(0);

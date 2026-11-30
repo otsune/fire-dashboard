@@ -99,7 +99,7 @@ it("serializes chime before voice and applies volume endpoints", async () => {
   await c.preview(12);
   expect(seen.map((v) => v.url)).toEqual([
     "/audio/chime.mp3",
-    "/audio/0.mp3",
+    "/audio/gemini/audio-enabled.wav",
     "/audio/chime.mp3",
     "/audio/12.mp3",
   ]);
@@ -170,12 +170,15 @@ it("keeps audio enabled when a quiet-hours preview is suppressed and resumes aft
     expect(await c.enable()).toBe(true);
     time = Date.parse("2026-10-22T08:00:00Z");
     await c.preview(10);
-    expect(played).toEqual(["/audio/0.mp3"]);
+    expect(played).toEqual(["/audio/gemini/audio-enabled.wav"]);
     expect(c.state().enabled).toBe(true);
     expect(c.state().message).toContain("「静音時間を使う」をオフ");
     time = Date.parse("2026-10-22T09:00:00Z");
     await c.preview(10);
-    expect(played).toEqual(["/audio/0.mp3", "/audio/10.mp3"]);
+    expect(played).toEqual([
+      "/audio/gemini/audio-enabled.wav",
+      "/audio/10.mp3",
+    ]);
     expect(c.state().message).toBe("音声有効");
   } finally {
     c.dispose();

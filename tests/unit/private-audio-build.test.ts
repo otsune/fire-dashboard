@@ -193,8 +193,12 @@ it("plays the bundled chime, 300 ms gap, then the imported hour at midnight and 
   try {
     expect(controller.state().enabled).toBe(false);
     expect(await controller.enable()).toBe(true);
+    await controller.preview(0);
     await controller.preview(23);
     expect(sequence).toEqual([
+      chime.url,
+      300,
+      "/audio/gemini/audio-enabled.wav",
       chime.url,
       300,
       "/audio/private/hour-00.mp3",
