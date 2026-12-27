@@ -1,8 +1,8 @@
 # 読み取り専用の利用状況収集
 
-収集先は独立した[AI usageバックエンド](usage-service.md)です。既存収集器の `FIRE_ENDPOINT` 等の変数名は互換のため維持します。Fireに依存せず収集するには送信先を新サービスのHTTPS `/api/v1/usage` に変更してください。以下のGMKtec記録は分離前の配備履歴で、本番の切替は未実施です。
+収集先は独立した[AI usageバックエンド](usage-service.md)です。既存収集器の `FIRE_ENDPOINT` 等の変数名は互換のため維持します。Fireに依存せず収集するには送信先を新サービスのHTTPS `/api/v1/usage` に変更してください。GMKtecではFireのHTTPS中継を経由して独立したusageサービスへ送信します。
 
-Windows等の収集元PCへの導入と認証接続は未実施です。GMKtec上のClaude Codeについては、2026-10-15にstatuslineからのsnapshot保存と専用senderの常駐を実施しました（詳細は実装監査§37）。アダプターの固定データ試験とGMKtecの実アカウント入力による受信確認が完了しています。プロンプト、回答、作業パス、メール、トークン、生のstdinは保存・送信しません。送信対象は許可された区分、率、リセット予定、状態、エイリアス、時刻だけです。
+GMKtecは2026-12-27にClaudeの収集をstatuslineからOAuth APIの60秒間隔の取得へ切り替えました。プロンプト、回答、作業パス、メール、トークン、生のstdinは保存・送信しません。送信対象は許可された区分、率、リセット予定、状態、エイリアス、時刻だけです。
 
 Antigravity・OpenCode Go・Hermes／Nousは[追加サービスの収集手順](provider-usage.md)を参照してください。NousはHermes account helper経路と`usage.bars` stdin経路を選べます。
 
@@ -27,11 +27,37 @@ FIRE_COLLECTOR_TOKEN_FILE="$HOME/.config/fire-dashboard/collector-token" \
 node dist/collectors/claude-api-service.mjs
 ```
 
-任意の `FIRE_CLAUDE_CREDENTIALS_FILE` でcredentialsの読み取り先を明示でき、`FIRE_POLL_SECONDS` は30〜240秒（既定60秒）です。statusline経路から切り替えるときは、送信側の `FIRE_SNAPSHOT_PATHS` もAPI用snapshotだけに合わせ、集約APIの `preferredSources.claude` は既存の `gmktec` を維持します。API経路はコードと固定データ試験までを実装しており、実アカウントでの切り替え・systemd反映は別途の運用作業です。
+任意の `FIRE_CLAUDE_CREDENTIALS_FILE` でcredentialsの読み取り先を明示でき、`FIRE_POLL_SECONDS` は30〜240秒（既定60秒）です。
+
+### GMKtecのsystemd設定（2026-12-27）
+
+既存の `fire-dashboard-claude-sender.service` に[設定ファイル](../deploy/systemd/fire-dashboard-claude-sender.service.d/40-claude-api.conf)を追加します。元のunitの作業ディレクトリは `%h/fire-dashboard` で、送信先と送信用認証ファイルの指定は引き継ぎます。API収集器が送信も行うため、同じ送信元で別のsenderを並行起動しないでください。statuslineはローカルの別ファイルに引き続き書き込めます。
+
+以下は既存のstatuslineから初めて移行する場合の手順です。事前にビルドとClaude Codeへのログインを済ませ、旧snapshotの `snapshotId` と `sequence` が集約側の `usageSequences["claude:gmktec"]` と一致することを確認します。新しいファイルで連番を1から始めると、集約側が古いデータとして破棄するため、旧snapshotをコピーして引き継ぎます。既にAPI用ファイルがある場合は上書きせず、集約側と照合してください。
+
+```sh
+unit=fire-dashboard-claude-sender.service
+state="$HOME/.local/state/fire-dashboard"
+dropin="$HOME/.config/systemd/user/$unit.d/40-claude-api.conf"
+test ! -e "$state/claude-api.json" && test ! -e "$dropin" &&
+  systemctl --user stop "$unit" &&
+  cp -p "$state/claude-snapshot.json" "$state/claude-api.json" &&
+  install -Dm644 "deploy/systemd/$unit.d/40-claude-api.conf" "$dropin" &&
+  systemctl --user daemon-reload &&
+  systemctl --user start "$unit"
+```
+
+`journalctl --user -u fire-dashboard-claude-sender.service -n 20` と MQTT の `<topicPrefix>/usage/state` を確認します。GMKtecでは14:46と14:47（JST）にClaudeの `status=ok`、5時間・週間の両枠、`receivedAt` の更新を確認しました。同じ利用率が続くと `capturedAt` と連番は変わりません。
+
+**認証期限**　収集器はOAuthの認証情報を毎回読み直します。更新はClaude Codeが担当します。`auth` が続く場合はClaude Codeを起動し、必要に応じて再ログインして次回の受信を確認してください。
+
+**切り戻し**　unitを停止し、statuslineの書き込みが止まっている間に旧snapshotを退避します。最新のAPI用snapshotを `claude-snapshot.json` にコピーして連番を引き継ぎ、追加した設定ファイルをunitの設定ディレクトリ外へ移します。`systemctl --user daemon-reload` の後に元のunitを起動し、次回のstatusline更新が集約側に届くことを確認します。
+
+### statuslineを使う場合
 
 ローカルスクリプトは `FIRE_SNAPSHOT_PATH` と非個人情報の `FIRE_SOURCE_ALIAS` を指定して実行します。stdin JSONから指標だけ選別して原子的に保存し、ネットワークは使いません。statuslineは再描画のたびに呼ばれるため、`npm run build:collectors` で単一ファイルにまとめた `node dist/collectors/claude-statusline.mjs` を使います(`npx tsx` は Windows で1回1秒以上かかり、まとめたファイルは約0.1秒です)。既存statuslineがある場合はバックアップしてから併用ラッパーを管理者が作成してください。従来スクリプトの出力はそのまま画面に残し、抽出処理は出力を捨ててバックグラウンドで動かします。実際の設定ファイルをこのプロジェクトが変更することはありません。
 
-### GMKtecでの実運用（2026-10-15）
+### GMKtecの旧構成（2026-10-15）
 
 GMKtecのClaude Code `2.1.300` は既存の `~/.claude/statusline-command.sh` を使い、従来の表示出力を維持したまま `dist/collectors/claude-statusline.mjs` を非同期実行する。snapshotは `~/.local/state/fire-dashboard/claude-snapshot.json` に保存し、`fire-dashboard-claude-sender.service` が15秒間隔で監視して、変化時または60秒heartbeatで既存のHTTPS collectorへ送信する。送信元エイリアスは `gmktec`、API側の表示選択は `preferredSources.claude=["gmktec","win-desktop"]` とする。同一アカウントを合算せず、許可された取得元の最新値を表示する。
 
